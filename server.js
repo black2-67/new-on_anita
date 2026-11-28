@@ -29,12 +29,36 @@ app.use(express.json({ limit: '10kb' }));
 app.use(express.static(PUBLIC_DIR, { extensions: ['html'] }));
 const logger = pino({ level: process.env.LOG_LEVEL || 'silent' });
 const sessions = new Map();
+// Unlinked pairing attempts expire automatically so abandoned numbers can retry.
+const PENDING_TTL_MS = Math.max(2, Number(process.env.PENDING_TTL_MINUTES || 10)) * 60 * 1000;
+const CLEANUP_INTERVAL_MS = 30 * 1000;
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 4, standardHeaders: 'draft-7', legacyHeaders: false,
   message: { error: 'Too many attempts. Please wait 15 minutes.' } });
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const normalizePhone = v => String(v || '').replace(/\D/g, '');
 const validPhone = p => p.length >= 8 && p.length <= 15;
 function publicStatus(s) { return { status: s.status, createdAt: s.createdAt, connectedAt: s.connectedAt || null }; }
+async function removeSession(id, reason = 'expired') {
+  const rec = sessions.get(id);
+  if (!rec) return;
+  // Remove from the map first so close events cannot schedule another reconnect.
+  sessions.delete(id);
+  rec.status = reason;
+  try { rec.sock?.ws?.close?.(); } catch {}
+  try { rec.sock?.end?.(new Error(reason)); } catch {}
+  try { await fs.promises.rm(path.join(SESSIONS_DIR, id), { recursive: true, force: true }); }
+  catch (err) { console.error('Session files cleanup failed:', id, err?.message || err); }
+}
+async function cleanupExpiredSessions() {
+  const now = Date.now();
+  for (const [id, rec] of sessions) {
+    const pending = !rec.isRegistered && ['starting', 'waiting_for_pairing', 'connecting', 'disconnected', 'error'].includes(rec.status);
+    const created = Date.parse(rec.createdAt || '') || now;
+    const deadline = rec.expiresAt || (created + PENDING_TTL_MS);
+    if (pending && now >= deadline) await removeSession(id, 'expired');
+  }
+}
+setInterval(() => cleanupExpiredSessions().catch(err => console.error('Session cleanup failed:', err)), CLEANUP_INTERVAL_MS).unref();
 
 async function startSocket(id, phone, requestCode) {
   const dir = path.join(SESSIONS_DIR, id);
@@ -47,8 +71,9 @@ async function startSocket(id, phone, requestCode) {
     connectTimeoutMs: 60_000, defaultQueryTimeoutMs: 60_000,
     retryRequestDelayMs: 250
   });
-  const rec = sessions.get(id) || { id, phone, status: 'starting', createdAt: new Date().toISOString() };
-  rec.sock = sock; rec.phone = phone;
+  const rec = sessions.get(id) || { id, phone, status: 'starting', createdAt: new Date().toISOString(), expiresAt: Date.now() + PENDING_TTL_MS };
+  rec.sock = sock; rec.phone = phone; rec.isRegistered = !!state.creds.registered;
+  rec.expiresAt = state.creds.registered ? null : (rec.expiresAt || Date.now() + PENDING_TTL_MS);
   rec.status = state.creds.registered ? 'connecting' : 'waiting_for_pairing';
   sessions.set(id, rec);
   sock.ev.on('creds.update', saveCreds);
@@ -57,10 +82,16 @@ async function startSocket(id, phone, requestCode) {
     if (connection === 'close') {
       const code = lastDisconnect?.error?.output?.statusCode;
       rec.status = code === DisconnectReason.loggedOut ? 'logged_out' : 'disconnected';
-      if (code !== DisconnectReason.loggedOut && sessions.has(id)) {
-        setTimeout(() => startSocket(id, phone, false).catch(err => {
-          rec.status = 'error'; console.error('Reconnect failed:', err?.message || err);
-        }), 5000).unref?.();
+      if (code !== DisconnectReason.loggedOut && sessions.has(id) && Date.now() < (rec.expiresAt || Infinity)) {
+        const timer = setTimeout(() => {
+          if (!sessions.has(id) || Date.now() >= (rec.expiresAt || Infinity)) return;
+          startSocket(id, phone, false).catch(err => {
+            rec.status = 'disconnected'; console.error('Reconnect failed:', err?.message || err);
+          });
+        }, 5000);
+        timer.unref?.();
+      } else if (code === DisconnectReason.loggedOut && sessions.has(id)) {
+        removeSession(id, 'logged_out').catch(err => console.error('Logout cleanup failed:', err));
       }
     }
   });
@@ -87,20 +118,21 @@ app.post('/api/pair', limiter, async (req, res) => {
   const existing = [...sessions.values()].find(s => s.phone === phone && ['starting','waiting_for_pairing','connecting','connected'].includes(s.status));
   if (existing) return res.status(409).json({ error: 'This number already has an active pairing session.' });
   const id = crypto.randomUUID();
-  sessions.set(id, { id, phone, status: 'starting', createdAt: new Date().toISOString() });
+  sessions.set(id, { id, phone, status: 'starting', createdAt: new Date().toISOString(), expiresAt: Date.now() + PENDING_TTL_MS });
   try {
     const pairingCode = await startSocket(id, phone, true);
     return res.json({ sessionId: id, pairingCode, status: 'waiting_for_pairing' });
   } catch (err) {
-    const rec = sessions.get(id); if (rec) rec.status = 'error';
     console.error('Pairing request failed:', err?.message || err);
+    // A failed initial pairing attempt must not reserve this phone number.
+    await removeSession(id, 'pairing_failed');
     return res.status(502).json({ error: 'WhatsApp closed the connection before a pairing code was issued. Check server logs and try again later.' });
   }
 });
 app.get('/api/session/:id', (req, res) => {
   const s = sessions.get(req.params.id);
   if (!s) return res.status(404).json({ error: 'Session not found.' });
-  res.json(publicStatus(s));
+  res.json({ ...publicStatus(s), expiresAt: s.expiresAt || null });
 });
 async function restoreSessions() {
   for (const entry of fs.readdirSync(SESSIONS_DIR, { withFileTypes: true })) {
@@ -109,9 +141,10 @@ async function restoreSessions() {
     try {
       const cp = path.join(dir, 'creds.json'); if (!fs.existsSync(cp)) continue;
       const creds = JSON.parse(fs.readFileSync(cp, 'utf8'));
+      if (!creds.registered) { await fs.promises.rm(dir, { recursive: true, force: true }); continue; }
       const phone = String(creds.me?.id || '').split(':')[0].replace(/\D/g, '');
-      if (!phone) continue;
-      sessions.set(id, { id, phone, status: 'starting', createdAt: new Date().toISOString() });
+      if (!phone) { await fs.promises.rm(dir, { recursive: true, force: true }); continue; }
+      sessions.set(id, { id, phone, status: 'starting', createdAt: new Date().toISOString(), expiresAt: Date.now() + PENDING_TTL_MS });
       await startSocket(id, phone, false);
     } catch (err) { console.error('Restore failed:', id, err?.message || err); }
   }
