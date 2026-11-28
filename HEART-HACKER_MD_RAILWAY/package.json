@@ -1,0 +1,15 @@
+{
+  "name": "heart-hacker-md-railway",
+  "version": "1.0.1",
+  "private": true,
+  "description": "HEART-HACKER_MD public multi-user WhatsApp pairing service",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20 <24" },
+  "dependencies": {
+    "@whiskeysockets/baileys": "6.7.18",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "pino": "^9.6.0"
+  }
+}

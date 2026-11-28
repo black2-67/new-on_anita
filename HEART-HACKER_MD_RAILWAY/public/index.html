@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b17">
+<title>HEART-HACKER_MD • Pairing Portal</title>
+<style>
+:root{color-scheme:dark;--bg:#080b17;--panel:rgba(255,255,255,.075);--line:rgba(255,255,255,.14);--muted:#aab2c8;--pink:#ff4f9a;--cyan:#6ee7f9}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 5%,#42204c 0,transparent 36%),radial-gradient(ellipse at 90% 15%,#123b55 0,transparent 34%),var(--bg);font-family:Inter,system-ui,Segoe UI,sans-serif;color:#f7f8ff;display:grid;place-items:center;padding:26px 14px}
+main{width:min(100%,480px)}.hero{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:28px;background:var(--panel);backdrop-filter:blur(22px);box-shadow:0 24px 90px #0008;padding:18px}
+.banner{height:155px;border-radius:18px;background:#141b2e center/cover no-repeat;position:relative;overflow:hidden}.banner:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#080b17aa,transparent 70%)}
+.brand{display:flex;align-items:center;gap:13px;margin:18px 2px}.brand img{width:54px;height:54px;object-fit:cover;border-radius:16px;border:1px solid var(--line)}h1{font-size:21px;letter-spacing:.4px;margin:0}.sub{color:var(--muted);font-size:13px;margin-top:4px}
+.pill{display:inline-flex;align-items:center;gap:7px;color:#c6f7ff;background:#6ee7f91a;border:1px solid #6ee7f944;padding:7px 11px;border-radius:99px;font-size:11px;letter-spacing:.7px;text-transform:uppercase}
+h2{font-size:17px;margin:18px 0 6px}.hint{color:var(--muted);font-size:13px;line-height:1.55;margin:0 0 16px}
+label{display:block;font-size:12px;color:#d6d9e6;margin:14px 0 7px}input{width:100%;border:1px solid var(--line);border-radius:14px;background:#070b18a8;padding:15px;color:white;font-size:16px;outline:none}input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #6ee7f91a}
+.consent{display:flex;align-items:flex-start;gap:10px;color:var(--muted);font-size:12px;line-height:1.5;margin:14px 0}.consent input{width:17px;height:17px;margin:1px 0;accent-color:var(--pink);flex:none}
+button{width:100%;border:0;border-radius:14px;padding:15px 18px;background:linear-gradient(110deg,#ff4f9a,#9866ff);font-weight:800;font-size:14px;color:white;cursor:pointer;box-shadow:0 9px 26px #ff4f9a33}button:disabled{opacity:.55;cursor:wait}
+.result{display:none;margin-top:16px;border:1px solid #6ee7f955;background:#6ee7f910;border-radius:16px;padding:14px}.code{font-size:27px;letter-spacing:4px;font-weight:850;text-align:center;margin:8px 0 12px;color:#9af2ff}.copy{background:#ffffff16;box-shadow:none;border:1px solid var(--line);padding:11px}
+.status{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5}.error{color:#ff9bbd}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}.stat{padding:12px 8px;border:1px solid var(--line);background:#ffffff08;border-radius:14px;text-align:center}.stat b{display:block;font-size:20px}.stat span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+footer{display:flex;justify-content:space-between;gap:12px;margin:15px 4px 0;color:var(--muted);font-size:11px}a{color:#a7eefa;text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+<section class="hero">
+  <div class="banner" id="banner"></div>
+  <div class="brand"><img id="avatar" alt="HEART-HACKER_MD logo"><div><h1>HEART-HACKER_MD</h1><div class="sub">Public multi-user WhatsApp pairing</div></div></div>
+  <span class="pill">● Pairing service</span>
+  <h2>Connect your WhatsApp</h2>
+  <p class="hint">Enter your number with its country code. A one-time pairing code will appear. Enter it in WhatsApp → Linked devices → Link with phone number.</p>
+  <form id="pairForm">
+    <label for="phone">WhatsApp phone number</label>
+    <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 923001234567" minlength="8" maxlength="20" required>
+    <label class="consent"><input id="consent" type="checkbox" required><span>I own this number or have permission to link it. I understand this creates a linked WhatsApp session for this service.</span></label>
+    <button id="submit" type="submit">GENERATE PAIRING CODE</button>
+  </form>
+  <div class="result" id="result">
+    <div class="status">Your one-time pairing code</div>
+    <div class="code" id="code">--------</div>
+    <button class="copy" id="copy" type="button">COPY CODE</button>
+    <div class="status" id="sessionStatus">Open WhatsApp and enter the code under Linked devices.</div>
+  </div>
+  <div class="status" id="message" role="status"></div>
+  <div class="stats">
+    <div class="stat"><b id="total">—</b><span>Sessions</span></div>
+    <div class="stat"><b id="connected">—</b><span>Connected</span></div>
+    <div class="stat"><b id="pending">—</b><span>Pending</span></div>
+  </div>
+</section>
+<footer><span>Owner: HEART-HACKER</span><a href="https://whatsapp.com/channel/0029Vb9hrNN2UPBDE6Rng324" target="_blank" rel="noopener">Join WhatsApp channel ↗</a></footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let currentSession = null;
+async function api(path, options={}) {
+  const response = await fetch(path, {headers:{'Content-Type':'application/json',...(options.headers||{})},...options});
+  const data = await response.json().catch(()=>({error:'Unexpected server response'}));
+  if(!response.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+async function loadConfig(){
+  try{
+    const c=await api('/api/config');
+    $('banner').style.backgroundImage=`url("${c.banner}")`;
+    $('avatar').src=c.banner;
+    document.title=`${c.name} • Pairing Portal`;
+  }catch(_){ $('message').textContent='Pairing service is not available yet.'; }
+}
+async function loadStats(){
+  try{const s=await api('/api/stats');$('total').textContent=s.total;$('connected').textContent=s.connected;$('pending').textContent=s.pending;}catch(_){}
+}
+$('pairForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('message').textContent='';$('message').className='status';
+  const phone=$('phone').value.trim();
+  if(!$('consent').checked){$('message').textContent='Please confirm account ownership first.';return;}
+  $('submit').disabled=true;$('submit').textContent='CREATING CODE…';
+  try{
+    const data=await api('/api/pair',{method:'POST',body:JSON.stringify({phone,consent:true})});
+    currentSession=data.sessionId;
+    $('code').textContent=data.pairingCode;
+    $('result').style.display='block';
+    $('sessionStatus').textContent='Enter this code in WhatsApp → Linked devices → Link with phone number. Keep it private.';
+    pollSession();
+    loadStats();
+  }catch(err){$('message').textContent=err.message;$('message').className='status error';}
+  finally{$('submit').disabled=false;$('submit').textContent='GENERATE PAIRING CODE';}
+});
+$('copy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText($('code').textContent);$('copy').textContent='COPIED';setTimeout(()=>$('copy').textContent='COPY CODE',1600);}
+  catch(_){$('copy').textContent='SELECT THE CODE TO COPY';}
+});
+async function pollSession(){
+  if(!currentSession)return;
+  try{
+    const s=await api('/api/session/'+encodeURIComponent(currentSession));
+    $('sessionStatus').textContent=s.status==='connected'?'WhatsApp linked successfully.':'Session status: '+s.status+'. Complete linking in WhatsApp if still pending.';
+    loadStats();
+    if(s.status==='connected')return;
+  }catch(_){}
+  setTimeout(pollSession,4000);
+}
+loadConfig();loadStats();setInterval(loadStats,15000);
+</script>
+</body>
+</html>

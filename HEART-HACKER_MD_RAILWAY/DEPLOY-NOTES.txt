@@ -1,0 +1,6 @@
+ONE REPOSITORY / ONE RAILWAY SERVICE
+Upload this folder's contents to the root of your GitHub repository.
+Railway uses the included Dockerfile. Add a Volume mounted at /app/sessions.
+Generate a public domain in Railway Networking.
+
+LIMITATION: Anita V5 command handlers are included as source but not integrated into each visitor socket. Pairing service only until handlers are refactored and tested.
