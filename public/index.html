@@ -1,106 +1,15 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#080b17">
-<title>HEART-HACKER_MD • Pairing Portal</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080b17"><title>HEART-HACKER_MD • Session Portal</title>
 <style>
-:root{color-scheme:dark;--bg:#080b17;--panel:rgba(255,255,255,.075);--line:rgba(255,255,255,.14);--muted:#aab2c8;--pink:#ff4f9a;--cyan:#6ee7f9}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 5%,#42204c 0,transparent 36%),radial-gradient(ellipse at 90% 15%,#123b55 0,transparent 34%),var(--bg);font-family:Inter,system-ui,Segoe UI,sans-serif;color:#f7f8ff;display:grid;place-items:center;padding:26px 14px}
-main{width:min(100%,480px)}.hero{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:28px;background:var(--panel);backdrop-filter:blur(22px);box-shadow:0 24px 90px #0008;padding:18px}
-.banner{height:155px;border-radius:18px;background:#141b2e center/cover no-repeat;position:relative;overflow:hidden}.banner:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#080b17aa,transparent 70%)}
-.brand{display:flex;align-items:center;gap:13px;margin:18px 2px}.brand img{width:54px;height:54px;object-fit:cover;border-radius:16px;border:1px solid var(--line)}h1{font-size:21px;letter-spacing:.4px;margin:0}.sub{color:var(--muted);font-size:13px;margin-top:4px}
-.pill{display:inline-flex;align-items:center;gap:7px;color:#c6f7ff;background:#6ee7f91a;border:1px solid #6ee7f944;padding:7px 11px;border-radius:99px;font-size:11px;letter-spacing:.7px;text-transform:uppercase}
-h2{font-size:17px;margin:18px 0 6px}.hint{color:var(--muted);font-size:13px;line-height:1.55;margin:0 0 16px}
-label{display:block;font-size:12px;color:#d6d9e6;margin:14px 0 7px}input{width:100%;border:1px solid var(--line);border-radius:14px;background:#070b18a8;padding:15px;color:white;font-size:16px;outline:none}input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #6ee7f91a}
-.consent{display:flex;align-items:flex-start;gap:10px;color:var(--muted);font-size:12px;line-height:1.5;margin:14px 0}.consent input{width:17px;height:17px;margin:1px 0;accent-color:var(--pink);flex:none}
-button{width:100%;border:0;border-radius:14px;padding:15px 18px;background:linear-gradient(110deg,#ff4f9a,#9866ff);font-weight:800;font-size:14px;color:white;cursor:pointer;box-shadow:0 9px 26px #ff4f9a33}button:disabled{opacity:.55;cursor:wait}
-.result{display:none;margin-top:16px;border:1px solid #6ee7f955;background:#6ee7f910;border-radius:16px;padding:14px}.code{font-size:27px;letter-spacing:4px;font-weight:850;text-align:center;margin:8px 0 12px;color:#9af2ff}.copy{background:#ffffff16;box-shadow:none;border:1px solid var(--line);padding:11px}
-.status{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5}.error{color:#ff9bbd}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}.stat{padding:12px 8px;border:1px solid var(--line);background:#ffffff08;border-radius:14px;text-align:center}.stat b{display:block;font-size:20px}.stat span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
-footer{display:flex;justify-content:space-between;gap:12px;margin:15px 4px 0;color:var(--muted);font-size:11px}a{color:#a7eefa;text-decoration:none}
-</style>
-</head>
-<body>
-<main>
-<section class="hero">
-  <div class="banner" id="banner"></div>
-  <div class="brand"><img id="avatar" alt="HEART-HACKER_MD logo"><div><h1>HEART-HACKER_MD</h1><div class="sub">Public multi-user WhatsApp pairing</div></div></div>
-  <span class="pill">● Pairing service</span>
-  <h2>Connect your WhatsApp</h2>
-  <p class="hint">Enter your number with its country code. A one-time pairing code will appear. Enter it in WhatsApp → Linked devices → Link with phone number.</p>
-  <form id="pairForm">
-    <label for="phone">WhatsApp phone number</label>
-    <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 923001234567" minlength="8" maxlength="20" required>
-    <label class="consent"><input id="consent" type="checkbox" required><span>I own this number or have permission to link it. I understand this creates a linked WhatsApp session for this service.</span></label>
-    <button id="submit" type="submit">GENERATE PAIRING CODE</button>
-  </form>
-  <div class="result" id="result">
-    <div class="status">Your one-time pairing code</div>
-    <div class="code" id="code">--------</div>
-    <button class="copy" id="copy" type="button">COPY CODE</button>
-    <div class="status" id="sessionStatus">Open WhatsApp and enter the code under Linked devices.</div>
-  </div>
-  <div class="status" id="message" role="status"></div>
-  <div class="stats">
-    <div class="stat"><b id="total">—</b><span>Sessions</span></div>
-    <div class="stat"><b id="connected">—</b><span>Connected</span></div>
-    <div class="stat"><b id="pending">—</b><span>Pending</span></div>
-  </div>
-</section>
-<footer><span>Owner: HEART-HACKER</span><a href="https://whatsapp.com/channel/0029Vb9hrNN2UPBDE6Rng324" target="_blank" rel="noopener">Join WhatsApp channel ↗</a></footer>
-</main>
+:root{color-scheme:dark;--bg:#080b17;--panel:rgba(255,255,255,.075);--line:rgba(255,255,255,.14);--muted:#aab2c8;--pink:#ff4f9a;--cyan:#6ee7f9}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 5%,#42204c 0,transparent 36%),radial-gradient(ellipse at 90% 15%,#123b55 0,transparent 34%),var(--bg);font-family:Inter,system-ui,Segoe UI,sans-serif;color:#f7f8ff;display:grid;place-items:center;padding:26px 14px}main{width:min(100%,500px)}.hero{border:1px solid var(--line);border-radius:28px;background:var(--panel);backdrop-filter:blur(22px);box-shadow:0 24px 90px #0008;padding:18px}.banner{height:155px;border-radius:18px;background:#141b2e center/cover no-repeat}.brand{display:flex;align-items:center;gap:13px;margin:18px 2px}.brand img{width:54px;height:54px;object-fit:cover;border-radius:16px;border:1px solid var(--line)}h1{font-size:21px;margin:0}.sub,.hint,.status{color:var(--muted)}.sub{font-size:13px;margin-top:4px}.pill{display:inline-flex;color:#c6f7ff;background:#6ee7f91a;border:1px solid #6ee7f944;padding:7px 11px;border-radius:99px;font-size:11px;text-transform:uppercase;letter-spacing:.7px}h2{font-size:17px;margin:18px 0 6px}.hint{font-size:13px;line-height:1.55;margin:0 0 15px}label{display:block;font-size:12px;color:#d6d9e6;margin:14px 0 7px}textarea{width:100%;min-height:150px;resize:vertical;border:1px solid var(--line);border-radius:14px;background:#070b18a8;padding:14px;color:white;font-size:13px;line-height:1.5;outline:none}textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #6ee7f91a}.consent{display:flex;align-items:flex-start;gap:10px;color:var(--muted);font-size:12px;line-height:1.5;margin:14px 0}.consent input{width:17px;height:17px;margin:1px 0;accent-color:var(--pink);flex:none}button{width:100%;border:0;border-radius:14px;padding:15px 18px;background:linear-gradient(110deg,#ff4f9a,#9866ff);font-weight:800;font-size:14px;color:white;cursor:pointer;box-shadow:0 9px 26px #ff4f9a33}button:disabled{opacity:.55;cursor:wait}.secondary{margin-top:9px;background:#ffffff14;border:1px solid var(--line);box-shadow:none}.status{font-size:12px;margin-top:12px;line-height:1.5}.error{color:#ff9bbd}.result{display:none;margin-top:16px;border:1px solid #6ee7f955;background:#6ee7f910;border-radius:16px;padding:14px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}.stat{padding:12px 8px;border:1px solid var(--line);background:#ffffff08;border-radius:14px;text-align:center}.stat b{display:block;font-size:20px}.stat span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}footer{display:flex;justify-content:space-between;gap:12px;margin:15px 4px 0;color:var(--muted);font-size:11px}a{color:#a7eefa;text-decoration:none}.warning{border:1px solid #ffb45b66;background:#ffb45b12;border-radius:13px;padding:11px;color:#ffd9a8;font-size:11px;line-height:1.5;margin:12px 0}
+</style></head><body><main><section class="hero"><div class="banner" id="banner"></div><div class="brand"><img id="avatar" alt="HEART-HACKER_MD logo"><div><h1>HEART-HACKER_MD</h1><div class="sub">Public multi-user WhatsApp session portal</div></div></div><span class="pill">● Session import</span><h2>Connect with your session ID</h2><p class="hint">First, get a session from the compatible Anita session generator. Then paste the complete session text here. Do not paste a normal short tracking ID.</p><p class="hint"><a href="https://pair.anita.name.ng/" target="_blank" rel="noopener">Open Anita session generator ↗</a></p><form id="importForm"><label for="sessionData">Complete session data</label><textarea id="sessionData" name="sessionData" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder='Paste the complete SESSION_ID JSON here (not a pairing code)' required></textarea><div class="warning">A session string is a private credential that can give access to your WhatsApp account. Only use your own account. It is sent to this server and stored encrypted so your bot can start. Never share it with anyone.</div><label class="consent"><input id="consent" type="checkbox" required><span>I own this WhatsApp account or have its owner's permission. I understand this website will use the session to run a bot for this account.</span></label><button id="submit" type="submit">IMPORT SESSION & START BOT</button></form><div class="result" id="result"><div class="status">Your private service session reference</div><div id="sessionRef" style="font-weight:800;word-break:break-all;margin:8px 0"></div><div class="status" id="sessionStatus">Starting…</div><button class="secondary" id="stop" type="button">STOP MY BOT & DELETE SESSION</button></div><div class="status" id="message" role="status"></div><div class="stats"><div class="stat"><b id="total">—</b><span>Sessions</span></div><div class="stat"><b id="connected">—</b><span>Running</span></div><div class="stat"><b id="pending">—</b><span>Starting</span></div></div></section><footer><span>Owner: HEART-HACKER</span><a href="https://whatsapp.com/channel/0029Vb9hrNN2UPBDE6Rng324" target="_blank" rel="noopener">Join WhatsApp channel ↗</a></footer></main>
 <script>
-const $ = id => document.getElementById(id);
-let currentSession = null;
-async function api(path, options={}) {
-  const response = await fetch(path, {headers:{'Content-Type':'application/json',...(options.headers||{})},...options});
-  const data = await response.json().catch(()=>({error:'Unexpected server response'}));
-  if(!response.ok) throw new Error(data.error || 'Request failed');
-  return data;
-}
-async function loadConfig(){
-  try{
-    const c=await api('/api/config');
-    $('banner').style.backgroundImage=`url("${c.banner}")`;
-    $('avatar').src=c.banner;
-    document.title=`${c.name} • Pairing Portal`;
-  }catch(_){ $('message').textContent='Pairing service is not available yet.'; }
-}
-async function loadStats(){
-  try{const s=await api('/api/stats');$('total').textContent=s.total;$('connected').textContent=s.connected;$('pending').textContent=s.pending;}catch(_){}
-}
-$('pairForm').addEventListener('submit',async e=>{
-  e.preventDefault();$('message').textContent='';$('message').className='status';
-  const phone=$('phone').value.trim();
-  if(!$('consent').checked){$('message').textContent='Please confirm account ownership first.';return;}
-  $('submit').disabled=true;$('submit').textContent='CREATING CODE…';
-  try{
-    const data=await api('/api/pair',{method:'POST',body:JSON.stringify({phone,consent:true})});
-    currentSession=data.sessionId;
-    $('code').textContent=data.pairingCode;
-    $('result').style.display='block';
-    $('sessionStatus').textContent='Enter this code in WhatsApp → Linked devices → Link with phone number. Keep it private.';
-    pollSession();
-    loadStats();
-  }catch(err){$('message').textContent=err.message;$('message').className='status error';}
-  finally{$('submit').disabled=false;$('submit').textContent='GENERATE PAIRING CODE';}
-});
-$('copy').addEventListener('click',async()=>{
-  try{await navigator.clipboard.writeText($('code').textContent);$('copy').textContent='COPIED';setTimeout(()=>$('copy').textContent='COPY CODE',1600);}
-  catch(_){$('copy').textContent='SELECT THE CODE TO COPY';}
-});
-async function pollSession(){
-  if(!currentSession)return;
-  try{
-    const s=await api('/api/session/'+encodeURIComponent(currentSession));
-    $('sessionStatus').textContent=s.status==='connected'?'WhatsApp linked successfully.':'Session status: '+s.status+'. Complete linking in WhatsApp if still pending.';
-    loadStats();
-    if(s.status==='connected')return;
-  }catch(_){}
-  setTimeout(pollSession,4000);
-}
+const $=id=>document.getElementById(id);let currentSession=null,ownerToken=null,pollTimer=null;
+async function api(path,options={}){const response=await fetch(path,{headers:{'Content-Type':'application/json',...(options.headers||{})},...options});const data=await response.json().catch(()=>({error:'Unexpected server response'}));if(!response.ok)throw new Error(data.error||'Request failed');return data;}
+async function loadConfig(){try{const c=await api('/api/config');$('banner').style.backgroundImage=`url("${c.banner}")`;$('avatar').src=c.banner;document.title=`${c.name} • Session Portal`;}catch(_){$('message').textContent='Service is not available.';}}
+async function loadStats(){try{const s=await api('/api/stats');$('total').textContent=s.total;$('connected').textContent=s.connected;$('pending').textContent=s.pending;}catch(_){}}
+$('importForm').addEventListener('submit',async e=>{e.preventDefault();$('message').textContent='';$('message').className='status';if(!$('consent').checked){$('message').textContent='Please confirm account ownership first.';return;}const sessionData=$('sessionData').value.trim();if(!sessionData){$('message').textContent='Paste your complete session data.';return;}$('submit').disabled=true;$('submit').textContent='IMPORTING SESSION…';try{const data=await api('/api/import-session',{method:'POST',body:JSON.stringify({sessionData,consent:true})});currentSession=data.sessionId;ownerToken=data.ownerToken;$('sessionRef').textContent=currentSession;$('result').style.display='block';$('sessionStatus').textContent=data.message||'Bot startup requested.';$('sessionData').value='';$('message').textContent='Session imported. Keep your private reference safe.';pollSession();loadStats();}catch(err){$('message').textContent=err.message;$('message').className='status error';}finally{$('submit').disabled=false;$('submit').textContent='IMPORT SESSION & START BOT';}});
+async function pollSession(){if(!currentSession||!ownerToken)return;try{const s=await api('/api/session/'+encodeURIComponent(currentSession),{headers:{Authorization:'Bearer '+ownerToken}});$('sessionStatus').textContent='Bot status: '+s.status+(s.error?' — '+s.error:'');loadStats();if(['running','error','stopped'].includes(s.status))return;}catch(err){$('sessionStatus').textContent=err.message;return;}pollTimer=setTimeout(pollSession,4000);}
+$('stop').addEventListener('click',async()=>{if(!currentSession||!ownerToken)return;if(!confirm('Stop your bot and permanently delete its saved session from this service?'))return;try{await api('/api/session/'+encodeURIComponent(currentSession),{method:'DELETE',headers:{Authorization:'Bearer '+ownerToken}});clearTimeout(pollTimer);currentSession=null;ownerToken=null;$('result').style.display='none';$('message').textContent='Your bot session was deleted.';loadStats();}catch(err){$('message').textContent=err.message;$('message').className='status error';}});
 loadConfig();loadStats();setInterval(loadStats,15000);
-</script>
-</body>
-</html>
+</script></body></html>

@@ -1,13 +1,16 @@
 {
-  "name": "heart-hacker-md-railway",
-  "version": "1.0.1",
+  "name": "heart-hacker-md-session-portal",
+  "version": "2.0.0",
   "private": true,
-  "description": "HEART-HACKER_MD public multi-user WhatsApp pairing service",
+  "description": "HEART-HACKER_MD multi-user Anita session import portal",
   "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=20 <24" },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20 <24"
+  },
   "dependencies": {
-    "@whiskeysockets/baileys": "6.7.18",
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",
     "pino": "^9.6.0"
